@@ -1,0 +1,9 @@
+{
+  "_note": "Copy to sources.local.json (gitignored; specific to this machine). The menu's 'New company' creates this file for you. Use forward slashes.",
+  "companies": {
+    "mycompany": {
+      "data_dir": "C:/Users/you/Documents/FilingData/mycompany",
+      "gnucash_file": "C:/Users/you/Documents/Accounting/mycompany.gnucash"
+    }
+  }
+}

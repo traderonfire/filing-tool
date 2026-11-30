@@ -1,0 +1,198 @@
+diff -u -r upstream real-world @ ccdae97/accts.jsonnet config/templates/accts.jsonnet
+--- upstream real-world @ ccdae97/accts.jsonnet	2026-11-27 08:32:27.510299550 +0000
++++ config/templates/accts.jsonnet	2026-11-26 23:51:48.814116176 +0000
+@@ -23,7 +23,7 @@
+     "title": "Unaudited Micro-Entity Accounts",
+ 
+     // Location of Gnucash accounts file
+-    "accounts_file": "real-world/real-world.gnucash",
++    "accounts_file": std.extVar("gnucash_file"),
+ 
+     // Module used to load accounts: gnucash or piecash
+     "accounts_kind": "piecash",
+@@ -115,8 +115,8 @@
+ 
+     // Resources, used to load image and signature files.
+     resource(x):: {
+-    	"logo": import "logo.jsonnet",
+-	"signature": import "signature.jsonnet",
++    	"logo": std.get(std.extVar("company"), "logo", ""),
++	"signature": std.get(std.extVar("company"), "signature", ""),
+     }[x],
+ 
+ };
+diff -u -r upstream real-world @ ccdae97/corptax.jsonnet config/templates/corptax.jsonnet
+--- upstream real-world @ ccdae97/corptax.jsonnet	2026-11-27 08:32:27.510299550 +0000
++++ config/templates/corptax.jsonnet	2026-11-26 12:10:47.599384964 +0000
+@@ -19,7 +19,7 @@
+     "title": "Corporation Tax Statement",
+ 
+     // Location of Gnucash accounts file
+-    "accounts_file": "real-world/real-world.gnucash",
++    "accounts_file": std.extVar("gnucash_file"),
+ 
+     // Module used to load accounts: gnucash or piecash
+     "accounts_kind": "piecash",
+diff -u -r upstream real-world @ ccdae97/metadata-ct.jsonnet config/templates/metadata-ct.jsonnet
+--- upstream real-world @ ccdae97/metadata-ct.jsonnet	2026-11-27 08:32:27.514299550 +0000
++++ config/templates/metadata-ct.jsonnet	2026-11-26 23:51:48.814557027 +0000
+@@ -1,48 +1,21 @@
++// Corporation tax metadata. Same idea: static data from company.json, dates from period.json.
++local c = std.extVar("company");
++local p = std.extVar("period");
+ {
+-    "business": {
+-        "company-name": "Example Limited",
+-        "company-number": "12345678",
+-        "entity-scheme": "http://www.companieshouse.gov.uk/",
++    business: {
++        "company-name": c.business["company-name"],
++        "company-number": c.business["company-number"],
++        "entity-scheme": c.business["entity-scheme"],
+     },
+-    "accounting": {
+-        "currency": "GBP",
+-        "decimals": 2,
+-        "scale": 0,
+-        "currency-label": "\u00a3",
+-        "date": "2023-09-01",
+-        "periods": [
+-            {
+-                "name": "2023/24",
+-                "start": "2023-09-01",
+-                "end": "2024-08-31"
+-            },
+-            {
+-                "name": "2022/23",
+-                "start": "2022-09-01",
+-                "end": "2023-08-31"
+-            }
+-        ]
++    accounting: c.ct_accounting + {
++        date: p.ct_report_date,
++        periods: [
++            { name: p.name, start: p.start, end: p.end },
++        ],
++    },
++    tax: c.tax + {
++        period: { name: p.name, start: p.start, end: p.end },
++        fy1: p.fy1,
++        fy2: p.fy2,
+     },
+-    "tax": {
+-        "utr": "1241241244",
+-        "period": {
+-            "name": "2023",
+-            "start": "2022-08-01",
+-            "end": "2023-07-31"
+-        },
+-        "fy1": {
+-            "name": "FY1",
+-	    "year": "2022",
+-            "start": "2022-08-01",
+-            "end": "2023-03-31"
+-        },
+-        "fy2": {
+-            "name": "FY2",
+-	    "year": "2023",
+-            "start": "2023-04-01",
+-            "end": "2023-07-31"
+-        },
+-	"rnd-claim-notification-submitted": false,
+-	"rnd-additional-notification-submitted": true,
+-    }
+ }
+diff -u -r upstream real-world @ ccdae97/metadata.jsonnet config/templates/metadata.jsonnet
+--- upstream real-world @ ccdae97/metadata.jsonnet	2026-11-27 08:32:27.514299550 +0000
++++ config/templates/metadata.jsonnet	2026-11-26 12:10:47.606241975 +0000
+@@ -1,77 +1,17 @@
++// Accounts metadata. Static company details come from config/companies/<co>/company.json;
++// every date comes from period.json, computed by filing.py. Nothing here is edited by hand.
++local c = std.extVar("company");
++local p = std.extVar("period");
+ {
+-    "business": {
+-        "activities": "Technology consultancy and development services",
+-        "average-employees": [
+-            2, 2
++    business: c.business,
++    directors: { "report-date": p.report_date },
++    accounting: c.accounting + {
++        "authorised-date": p.report_date,
++        "balance-sheet-date": p.end,
++        date: p.report_date,
++        periods: [
++            { name: p.name, start: p.start, end: p.end },
++            { name: p.prior.name, start: p.prior.start, end: p.prior.end },
+         ],
+-        "company-name": "Example Limited",
+-        "company-number": "12345678",
+-        "entity-scheme": "http://www.companieshouse.gov.uk/",
+-        "company-formation": {
+-            "country": "england-and-wales",
+-            "date": "2020-09-11",
+-            "form": "private-limited-company"
+-        },
+-        "vat-registration": "GB123456789",
+-        "contact": {
+-            "name": "Corporate Enquiries",
+-            "address": [
+-                "The Placee,\u00a0The\u00a0Street"
+-            ],
+-            "location": "City",
+-            "county": "County",
+-            "postcode": "AB12\u00a03CD",
+-            "country": "UK",
+-            "email": "corporate@example.com",
+-            "phone": {
+-                "country": "+44",
+-                "area": "7900",
+-                "number": "123456",
+-                "type": "mobile"
+-            }
+-        },
+-        "directors": [
+-            "F Bloggs"
+-        ],
+-        "industry-sector": "m",
+-        "is-dormant": false,
+-        "sic-codes": [
+-            "62020",
+-            "62090"
+-        ],
+-        "website": {
+-            "description": "Corporate website",
+-            "url": "https://example.com/"
+-        },
+-        "jurisdiction": "England and Wales"
+     },
+-    "directors": {
+-        "report-date": "2023-08-01"
+-    },
+-    "accounting": {
+-        "authorised-date": "2023-08-01",
+-        "balance-sheet-date": "2023-08-01",
+-        "currency": "GBP",
+-        "decimals": 0,
+-        "scale": 0,
+-        "currency-label": "\u00a3",
+-        "date": "2023-08-01",
+-        "periods": [
+-            {
+-                "name": "2022/23",
+-                "start": "2022-08-01",
+-                "end": "2023-07-31"
+-            },
+-            {
+-                "name": "2021/22",
+-                "start": "2021-08-01",
+-                "end": "2022-07-31"
+-            }
+-        ],
+-        "signed-by": "F Bloggs",
+-        "signing-officer": "director1",
+-        "directors-report-signed-by": "F Bloggs",
+-        "directors-report-signing-officer": "director1"
+-    }
+ }
+-

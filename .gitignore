@@ -1,0 +1,22 @@
+# rebuilt by bootstrap.ps1
+tools/.venv/
+tools/bin/
+vendor/
+# machine specific, and build output (holds copies of your books)
+sources.local.json
+*.local.json
+runs/
+# temporary rendered configs hold credentials: never commit
+.cfg-*.json
+__pycache__/
+*.pyc
+.menu-last.json
+# never commit books, backups or credentials
+*.gnucash
+*.sqlite3
+*.ukfbak
+*.zip
+secrets.enc
+secrets.local.json
+filing_data/
+FilingData/

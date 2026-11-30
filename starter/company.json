@@ -1,0 +1,72 @@
+{
+  "_note": "STARTER FILE. Replace every value with your company's details. Dates are not set here: filing.py computes them for each period. Logo and signature are optional data URIs.",
+  "name": "EDIT-ME Company Limited",
+  "business": {
+    "activities": "Technology consultancy and development services",
+    "average-employees": [
+      2,
+      2
+    ],
+    "company-formation": {
+      "country": "england-and-wales",
+      "date": "2020-09-11",
+      "form": "private-limited-company"
+    },
+    "company-name": "Example Limited",
+    "company-number": "12345678",
+    "contact": {
+      "address": [
+        "The Placee, The Street"
+      ],
+      "country": "UK",
+      "county": "County",
+      "email": "corporate@example.com",
+      "location": "City",
+      "name": "Corporate Enquiries",
+      "phone": {
+        "area": "7900",
+        "country": "+44",
+        "number": "123456",
+        "type": "mobile"
+      },
+      "postcode": "AB12 3CD"
+    },
+    "directors": [
+      "F Bloggs"
+    ],
+    "entity-scheme": "http://www.companieshouse.gov.uk/",
+    "industry-sector": "m",
+    "is-dormant": false,
+    "jurisdiction": "England and Wales",
+    "sic-codes": [
+      "62020",
+      "62090"
+    ],
+    "vat-registration": "GB123456789",
+    "website": {
+      "description": "Corporate website",
+      "url": "https://example.com/"
+    }
+  },
+  "accounting": {
+    "currency": "GBP",
+    "currency-label": "£",
+    "decimals": 0,
+    "directors-report-signed-by": "F Bloggs",
+    "directors-report-signing-officer": "director1",
+    "scale": 0,
+    "signed-by": "F Bloggs",
+    "signing-officer": "director1"
+  },
+  "ct_accounting": {
+    "currency": "GBP",
+    "currency-label": "£",
+    "decimals": 2,
+    "scale": 0
+  },
+  "tax": {
+    "rnd-additional-notification-submitted": true,
+    "rnd-claim-notification-submitted": false,
+    "utr": "1241241244"
+  }
+}

@@ -1,0 +1,7 @@
+# CT600 boxes set by hand, the same every year. Applied after the computed values.
+# Yearly decisions (329, 620) and the declaration date (980) do NOT belong here.
+# 'set' takes BOX: VALUE. 'remove' drops a box the generator pre-fills.
+# The boxes the old runbook set by hand were: 4, 40, 80, 326, 618, 650, 690, 920 to 935, 960, 975, 985.
+# Copy the values from your last filed return (see the README, "Starting a different company").
+set: {}
+remove: [650, 960]

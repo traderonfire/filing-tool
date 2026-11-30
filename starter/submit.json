@@ -1,0 +1,26 @@
+{
+  "_note": "Non-secret filing details. Credentials live in secrets.enc (see secrets-set). Dates are filled in at submission time.",
+  "ch": {
+    "company-number": "EDIT-ME",
+    "company-name": "EDIT-ME",
+    "email": "EDIT-ME",
+    "company-type": "EW",
+    "contact-name": "EDIT-ME",
+    "contact-number": "EDIT-ME",
+    "test-flag": "0",
+    "package-reference": "4047",
+    "url": "https://xmlgw.companieshouse.gov.uk/v1-0/xmlgw/Gateway"
+  },
+  "hmrc": {
+    "company-type": 0,
+    "declaration-name": "EDIT-ME",
+    "declaration-status": "Director",
+    "software": "ct600",
+    "software-version": "2.0.0",
+    "title": "EDIT-ME",
+    "first-name": "EDIT-ME",
+    "second-name": "EDIT-ME",
+    "email": "EDIT-ME",
+    "phone": "EDIT-ME"
+  }
+}
