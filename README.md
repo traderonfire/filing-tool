@@ -165,8 +165,8 @@ you set it: `--rate 25` for one run, or per financial year in `company.json`:
 "ct_rates": { "2025": 25, "2026": 25 }
 ```
 
-(keys are financial years; a period ending 31 December 2026 covers FY2025 and FY2026). If only one of the two years
-is configured and marginal relief applies, the build stops and names the missing year. The `CT rate` check always
+(keys are financial years; a period ending 31 December 2026 covers FY2025 and FY2026; a period ending 31 March 2026
+covers FY2025 only). If only one of the two years is configured and marginal relief applies, the build stops and names the missing year. The `CT rate` check always
 compares the result with the limits.
 
 **Marginal relief** (box 435) is computed when augmented profits (profits chargeable plus box 620) lie between the
@@ -235,7 +235,10 @@ templates make to upstream.
   is treated as trading turnover by the starter mapping.
 * Marginal relief assumes limits shared equally by 1 + box 326 and prorated by days/365 for short periods; a change in
   the number of associated companies during the period (boxes 327, 328) is not handled.
-* Periods inside a single financial year (ending on or before 31 March) are refused with an error.
+* Every accounting period end date is supported. A period inside a single financial year (a 31 March year end, or a
+  short period that does not cross 31 March) is filed with FY1 only: boxes 380 to 395 are left empty and the tax is all
+  FY1's. The pinned templates still print a nil "FY2" line in the computations; that is expected, and it is not sent
+  in the CT600 itself. Periods that cross 31 March fill both years, as before.
 * The `industry-sector` value in `company.json` is the upstream example's; check it against the ixbrl-reporter docs.
 * GnuCash must be closed during `build`; a lock produces a warning.
 * HMRC and Companies House live submissions are untested by the author (see the notice at the top).

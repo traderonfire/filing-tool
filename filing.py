@@ -280,20 +280,33 @@ def build_period(end: dt.date, start: dt.date = None, months: int = 12, report_d
     prior_end = start - dt.timedelta(days=1)
     prior_start = add_months(start, -months)
     fy_year = lambda d: d.year if d.month >= 4 else d.year - 1
-    fy1_end = dt.date(fy_year(start) + 1, 3, 31)
-    if end <= fy1_end:
-        raise Fatal("This period sits inside a single financial year (e.g. ends on or before 31 March). "
-                    "The pinned templates only support two-FY periods; see README 'Upgrading'.")
-    fy2_start = fy1_end + dt.timedelta(days=1)
     iso = lambda d: d.isoformat()
+    fy1_end = dt.date(fy_year(start) + 1, 3, 31)
+    fy1 = {"name": "FY1", "year": str(fy_year(start)), "start": iso(start), "end": iso(min(end, fy1_end))}
+    if end > fy1_end:
+        # The period crosses 31 March, so it covers two financial years.
+        fy2_start = fy1_end + dt.timedelta(days=1)
+        fy2 = {"name": "FY2", "year": str(fy_year(fy2_start)), "start": iso(fy2_start), "end": iso(end)}
+    else:
+        # The period sits inside one financial year (any year end from 1 April to 31 March, including 31 March
+        # itself). The pinned templates still read metadata.tax.fy2, but leave out the FY2 facts and boxes when its
+        # year is "" (see tax-chargeable.libsonnet). The empty range (start one day after end) is 0 days long, so
+        # the FY2 apportionment of profit is nil and the totals are FY1's alone.
+        fy2 = {"name": "FY2", "year": "", "start": iso(end + dt.timedelta(days=1)), "end": iso(end)}
+    fy = {"fy1": fy1, "fy2": fy2}
     return {
         "start": iso(start), "end": iso(end), "name": period_name(start, end),
         "prior": {"start": iso(prior_start), "end": iso(prior_end), "name": period_name(prior_start, prior_end)},
         "report_date": iso(report_date or end),
         "ct_report_date": iso(start),
-        "fy1": {"name": "FY1", "year": str(fy_year(start)), "start": iso(start), "end": iso(fy1_end)},
-        "fy2": {"name": "FY2", "year": str(fy_year(fy2_start)), "start": iso(fy2_start), "end": iso(end)},
+        **fy,
     }
+
+
+def fy_keys(period: dict) -> list:
+    """The financial years a period really covers: ['fy1', 'fy2'], or just ['fy1'] inside a single financial year
+    (where fy2 is an empty placeholder with year "")."""
+    return [k for k in ("fy1", "fy2") if period.get(k, {}).get("year")]
 
 
 def parse_date(s: str) -> dt.date:
@@ -444,22 +457,22 @@ def cmd_build(a):
             "has trading losses from earlier periods, record them with the losses command before filing.")
     chargeable = cfact(cf, period, "TotalProfitsChargeableToCorporationTax") or 0.0
     augmented = chargeable + franked
-    if "rate" not in period and not any(period[k]["year"] in (company.get("ct_rates") or {}) for k in ("fy1", "fy2")):
+    if "rate" not in period and not any(period[k]["year"] in (company.get("ct_rates") or {}) for k in fy_keys(period)):
         # No rate configured for either financial year: take it from the profit limits instead of defaulting to 19%.
         want = calc.expected_first_rate(parse_date(period["start"]), parse_date(period["end"]), augmented, assoc)
         auto = 25 if want is None else want
-        log(f"RATE: none configured for FY{period['fy1']['year']} / FY{period['fy2']['year']} (company.json ct_rates "
+        log(f"RATE: none configured for {' / '.join('FY' + period[k]['year'] for k in fy_keys(period))} (company.json ct_rates "
             f"or --rate); using {auto}% from the profit limits (augmented profits {augmented:,.0f}, associated companies {assoc}).")
         if auto != 19:
             period["rate"] = auto
             cf = ct_pass()
     mr = calc.marginal_relief(parse_date(period["start"]), parse_date(period["end"]), chargeable, augmented, assoc)
     if mr > 0:
-        used = [cfact(cf, period, "FY1FirstRateOfTax"), cfact(cf, period, "FY2FirstRateOfTax")]
+        used = [cfact(cf, period, f"FY{k[2]}FirstRateOfTax") for k in fy_keys(period)]
         if any(r is not None and abs(r - 25) > 1e-9 for r in used):
             raise Fatal(f"augmented profits {augmented:,.0f} are in the marginal relief band (associated companies {assoc}), "
                         f"which needs the first rate set to 25% (rates used: {used}). company.json ct_rates has no entry for "
-                        f"{', '.join('FY' + period[k]['year'] for k in ('fy1', 'fy2') if period[k]['year'] not in (company.get('ct_rates') or {})) or 'some year'}"
+                        f"{', '.join('FY' + period[k]['year'] for k in fy_keys(period) if period[k]['year'] not in (company.get('ct_rates') or {})) or 'some year'}"
                         ": add it (25), or pass --rate 25.")
         constants["marginal_relief"] = float(mr)
         cf = ct_pass()
@@ -474,6 +487,12 @@ def cmd_build(a):
     if bf > 0:       # the library fills 155 and 165 from the same (net) fact and leaves 160 empty
         derived["155"] = round(trading, 2)
         derived["160"] = float(bf)
+    if "fy2" not in fy_keys(period):
+        # Inside one financial year: the computations carry a nil FY2 line, but the return must have no FY2 boxes
+        # (380-395 empty), or the submission would contain a FinancialYearTwo with a profit and tax but no year.
+        for box in ("380", "385", "390", "395"):
+            derived[box] = None
+        log(f"FY: the period lies inside one financial year (FY{period['fy1']['year']}), so the CT600 has no FY2 boxes.")
     claimed = num(derived.get("275")) or 0.0
     log(f"LOSS POOL: brought forward {pool:,.2f}, used this period {bf:,.2f}, arising {arising:,.2f}, "
         f"carried back {claimed:,.2f}, carried forward after this period {pool - bf + D(arising) - D(claimed):,.2f}. "
@@ -1590,7 +1609,7 @@ def main():
     x.add_argument("--carry-back", nargs="?", const="all", metavar="AMOUNT",
                    help="loss period only: claim the trading loss against the previous 12 months (boxes 275 and 45). "
                         "No value = the whole loss; a number = that amount. Without it a loss is only recorded (box 780)")
-    x.add_argument("--rate", type=float, help="first rate of tax in %% for both financial years (default: company.json ct_rates, else 19)")
+    x.add_argument("--rate", type=float, help="first rate of tax in %% for every financial year covered (default: company.json ct_rates, else 19)")
     x.set_defaults(fn=cmd_build)
 
     co(sp.add_parser("preview", help="CT600 PDF of the form values (build already makes one)")).set_defaults(fn=cmd_preview)

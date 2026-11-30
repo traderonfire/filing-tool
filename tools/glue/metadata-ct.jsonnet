@@ -20,6 +20,8 @@ local rate_for(fy) = if std.objectHas(p, "rate") then p.rate
     tax: c.tax + {
         period: { name: p.name, start: p.start, end: p.end },
         fy1: p.fy1 + { rate: rate_for(p.fy1) },
-        fy2: p.fy2 + { rate: rate_for(p.fy2) },
+        // A period inside one financial year has an empty fy2 (year ""): no FY2 facts, nil FY2 line. Its rate is
+        // FY1's, so that the nil line is not labelled with a rate that was never configured.
+        fy2: p.fy2 + { rate: rate_for(if p.fy2.year == "" then p.fy1 else p.fy2) },
     },
 }
